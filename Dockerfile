@@ -8,6 +8,17 @@ ENV LANG=C.UTF-8
 ENV LC_ALL=C.UTF-8
 STOPSIGNAL SIGRTMIN+3
 
+# Without a subscription, UBI only provides a small part of the RHEL packages: the missing ones come from
+# Rocky Linux and EPEL. A higher "priority" value is a lower priority: the packages of Red Hat always win
+RUN for repo in BaseOS AppStream CRB; do \
+        printf '%s\n' "[rocky-${repo,,}]" "name=Rocky Linux \$releasever - ${repo}" \
+            "baseurl=https://dl.rockylinux.org/pub/rocky/9/${repo}/\$basearch/os/" \
+            'enabled=1' 'gpgcheck=1' 'priority=200' 'exclude=redhat-release* rocky-release* rocky-repos* rocky-gpg-keys*' \
+            'gpgkey=https://dl.rockylinux.org/pub/rocky/RPM-GPG-KEY-Rocky-9' ''; \
+    done > /etc/yum.repos.d/rocky.repo \
+    && dnf -y install https://dl.fedoraproject.org/pub/epel/epel-release-latest-9.noarch.rpm \
+    && sed -i '/^\[epel\]/a priority=210' /etc/yum.repos.d/epel.repo
+
 # Ansible itself runs on the controller: only Python is needed here.
 # The repository metadata stay in the image: dnf only downloads again what has changed since the build
 RUN echo 'max_parallel_downloads=10' >> /etc/dnf/dnf.conf \
