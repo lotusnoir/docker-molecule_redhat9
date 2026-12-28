@@ -25,7 +25,7 @@ RUN echo 'max_parallel_downloads=10' >> /etc/dnf/dnf.conf \
     && dnf -y update \
     && dnf -y install \
         cronie dbus gnupg2 hostname initscripts iproute kmod less \
-        logrotate procps-ng python3-cryptography python3-pip sudo tar vim wget \
+        logrotate openssh-server procps-ng python3-cryptography python3-pip sudo tar vim wget \
         which \
     && dnf clean all \
     && dnf makecache \
@@ -35,9 +35,11 @@ RUN echo 'max_parallel_downloads=10' >> /etc/dnf/dnf.conf \
 RUN sed -i 's/PrivateNetwork=yes/PrivateNetwork=no/; s/PrivateDevices=yes/PrivateDevices=no/' \
         /lib/systemd/system/systemd-{localed,hostnamed,timedated}.service
 
-# Test only, NEVER reuse this image elsewhere: sudo without authentication for "become".
+# Test only, NEVER reuse this image elsewhere: sudo without authentication for "become",
+# and SSH connections (sshd is installed but not started, and has no host keys).
 # The AppArmor profile of unix_chkpwd on Ubuntu hosts prevents the default PAM stack from reading /etc/shadow
-RUN printf 'auth sufficient pam_permit.so\naccount sufficient pam_permit.so\nsession sufficient pam_permit.so\n' > /etc/pam.d/sudo
+RUN printf 'auth sufficient pam_permit.so\naccount sufficient pam_permit.so\nsession sufficient pam_permit.so\n' \
+    | tee /etc/pam.d/sshd > /etc/pam.d/sudo
 
 # Last step on systemd: a package upgrade puts these links back.
 # Nothing here belongs to a container (udev, getty, sysctl, kernel modules, mounts), and each extra
